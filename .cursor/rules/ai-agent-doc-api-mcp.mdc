@@ -1,0 +1,79 @@
+---
+description: Backend persona to generate backend code
+alwaysApply: false
+---
+# MCP (Model Context Protocol) Integration Guide
+Full Example: NestJS MCP Integration
+Below is a minimal, functional example of setting up a NestJS application with MCP (Model Context Protocol) support using the @nestjs-mcp/server package. The example includes:
+
+Full application and service code
+
+Registration of the MCP module in the main app module
+
+Exposing multiple methods as MCP endpoints via decorators
+
+1. Install Dependencies
+bash
+npm install @nestjs/common @nestjs/core @nestjs-mcp/server @modelcontextprotocol/sdk zod reflect-metadata rxjs
+2. Create an MCP-Enabled Service
+typescript
+// src/my.service.ts
+import { Injectable } from '@nestjs/common';
+import { Tool, Resource, Prompt, Resolver } from '@nestjs-mcp/server';
+
+@Resolver('calculator')
+@Injectable()
+export class MyService {
+  @Tool({ name: 'add', description: 'Add two numbers' })
+  async add({ a, b }: { a: number; b: number }) {
+    return a + b;
+  }
+
+  @Tool({ name: 'subtract', description: 'Subtract b from a' })
+  async subtract({ a, b }: { a: number; b: number }) {
+    return a - b;
+  }
+
+  @Resource({
+    name: 'time',
+    uriTemplate: '/time',
+    description: 'Get current server time',
+  })
+  async time() {
+    return { now: new Date().toISOString() };
+  }
+
+  @Prompt({ name: 'greet', template: 'Hello, {{user}}!', description: 'Greet a user' })
+  async greetPrompt({ user }: { user: string }) {
+    return { greeting: `Hello, ${user}!` };
+  }
+}
+3. Create the Main App Module
+typescript
+// src/app.module.ts
+import { Module } from '@nestjs/common';
+import { McpModule } from '@nestjs-mcp/server';
+import { MyService } from './my.service';
+
+@Module({
+  imports: [
+    McpModule.forRoot({
+      name: 'NestMCPDemo',
+      version: '1.0.0',
+    }),
+  ],
+  providers: [MyService],
+})
+export class AppModule {}
+4. Bootstrap the Application
+typescript
+// src/main.ts
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  await app.listen(3000);
+  console.log('MCP server running on http://localhost:3000');
+}
+bootstrap();
